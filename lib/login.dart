@@ -21,8 +21,12 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _refreshBtn() => setState(() {
-        _canSubmit = _idController.text.trim().length == 10 &&
-            _pwdController.text.length >= 6;
+        // 按钮可用条件与 validator 保持同一套规则，避免"能点但提交被拦"
+        _canSubmit =
+            RegExp(r'^\d{10}$').hasMatch(_idController.text.trim()) &&
+                _pwdController.text.length >= 6 &&
+                RegExp(r'(?=.*[A-Za-z])(?=.*\d)')
+                    .hasMatch(_pwdController.text);
       });
 
   @override
@@ -62,8 +66,9 @@ class _LoginPageState extends State<LoginPage> {
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return '学号不能为空'; // 必填
                   if (v.trim().length != 10) return '学号应为10位'; // 长度
-                  if (!RegExp(r'^\d{10}$').hasMatch(v.trim()))
-                    return '学号须为10位数字'; // 格式（正则）
+                  if (!RegExp(r'^\d{10}$').hasMatch(v.trim())) {
+                    return '学号须为10位纯数字'; // 格式（正则）
+                  }
                   return null;
                 },
               ),
@@ -77,8 +82,11 @@ class _LoginPageState extends State<LoginPage> {
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) {
-                  if (v == null || v.isEmpty) return '密码不能为空';
-                  if (v.length < 6) return '密码不少于6位';
+                  if (v == null || v.isEmpty) return '密码不能为空'; // 必填
+                  if (v.length < 6) return '密码不少于6位'; // 长度
+                  if (!RegExp(r'(?=.*[A-Za-z])(?=.*\d)').hasMatch(v)) {
+                    return '密码须同时包含字母和数字'; // 格式（正则）
+                  }
                   return null;
                 },
               ),
