@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'cart_model.dart';
 
-// 状态提升：_selected 上提到最近公共父级 CartPage，
-// 商品卡与底部汇总条经构造参数共享同一份数据
-class CartPage extends StatefulWidget {
+// 步骤三：购物车数据全部来自顶层 Provider 注入的 CartModel
+// 页面自身不再持有可变状态，因此可以从 StatefulWidget 降级为 StatelessWidget
+class CartPage extends StatelessWidget {
   const CartPage({super.key});
-  @override
-  State<CartPage> createState() => _CartPageState();
-}
 
-class _CartPageState extends State<CartPage> {
   static const goods = [
     ('b1', '可乐', 3.5),
     ('b2', '薯片', 6.0),
@@ -16,53 +14,108 @@ class _CartPageState extends State<CartPage> {
     ('b4', '酸奶', 8.0),
   ];
 
-  final List<String> _selected = []; // 提升到公共父级的状态
-
-  void _toggle(String id) {
-    setState(() {
-      _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    // 学号来自登录页 pushNamed 时的 arguments
+    final sid = ModalRoute.of(context)?.settings.arguments as String?;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('购物车')),
+      appBar: AppBar(
+        title: const Text('购物车'),
+        actions: const [
+          CartBadge(), // 全局购物车角标：跨页共享的可视证据
+        ],
+      ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Text('登录账号：${ModalRoute.of(context)?.settings.arguments ?? ''}'),
+            child: Text(sid == null ? '未从登录页进入（缺少学号）' : '登录账号：$sid'),
           ),
           Expanded(
             child: ListView.builder(
               itemCount: goods.length,
-              itemBuilder: (context, i) {
-                final g = goods[i];
-                // 商品卡：入参 = 数据 + 回调上报
-                return ListTile(
-                  title: Text(g.$1),
-                  subtitle: Text('¥${g.$3}'),
-                  trailing: TextButton(
-                    onPressed: () => _toggle(g.$1),
-                    child: Text(_selected.contains(g.$1) ? '已选' : '加入'),
-                  ),
-                );
-              },
+              itemBuilder: (context, i) => GoodsTile(
+                id: goods[i].$1,
+                name: goods[i].$2,
+                price: goods[i].$3,
+              ),
             ),
           ),
-          // 底部汇总条：读同一份提升状态
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('已选 ${_selected.length} 件'),
-                Text('合计 ¥${_selected.fold(0.0, (sum, id) => sum + goods.firstWhere((g) => g.$1 == id).$3).toStringAsFixed(1)}'),
-              ],
-            ),
-          ),
+          const CartSummary(), // 底部汇总条
         ],
+      ),
+    );
+  }
+}
+
+/// 商品卡：各自的 watch 自己的选中态，只有被点的那一张卡重建
+class GoodsTile extends StatelessWidget {
+  const GoodsTile({
+    super.key,
+    required this.id,
+    required this.name,
+    required this.price,
+  });
+
+  final String id;
+  final String name;
+  final double price;
+
+  @override
+  Widget build(BuildContext context) {
+    // 界面读数据：watch，模型 notifyListeners 后自动重建
+    final picked = context.watch<CartModel>().has(id);
+
+    return ListTile(
+      title: Text(name),
+      subtitle: Text('¥$price'),
+      trailing: TextButton(
+        // 动作回调：read，只调用一次，不订阅
+        onPressed: () => context.read<CartModel>().add(id),
+        child: Text(picked ? '已选' : '加入'),
+      ),
+    );
+  }
+}
+
+/// 底部汇总条：watch 总价
+class CartSummary extends StatelessWidget {
+  const CartSummary({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cart = context.watch<CartModel>();
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('已选 ${cart.count} 件'),
+          Text('合计 ¥${cart.total.toStringAsFixed(1)}'),
+        ],
+      ),
+    );
+  }
+}
+
+/// AppBar 全局角标：跨页共享状态的可视证据
+class CartBadge extends StatelessWidget {
+  const CartBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.watch<CartModel>().count;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 16),
+      child: Center(
+        child: Badge(
+          label: Text('$count'),
+          isLabelVisible: count > 0,
+          child: const Icon(Icons.shopping_cart),
+        ),
       ),
     );
   }

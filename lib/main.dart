@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'cart_model.dart';
+import 'cart_page.dart';
 import 'login.dart';
-import 'cart_page.dart';   // ← 新增导入
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => CartModel(), // 三件套之二：顶层注入
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -13,13 +20,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'form_cart',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
-      ),
+      debugShowCheckedModeBanner: false, // 关掉右上角 DEBUG 水印，避免遮挡 AppBar 角标
+      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange)),
       initialRoute: '/login',
       routes: {
         '/login': (context) => const LoginPage(),
-        '/cart': (context) => const CartPage(),   // ← 占位页换成真页面
+        '/cart': (context) => const CartPage(),
       },
     );
   }
