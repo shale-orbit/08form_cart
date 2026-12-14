@@ -22,8 +22,13 @@ class CartPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('购物车'),
-        actions: const [
-          CartBadge(), // 全局购物车角标：跨页共享的可视证据
+        actions: [
+          IconButton(
+            tooltip: '状态提升版对照（任务二）',
+            icon: const Icon(Icons.compare_arrows),
+            onPressed: () => Navigator.pushNamed(context, '/cart-lifted'),
+          ),
+          const CartBadge(), // 全局购物车角标：跨页共享的可视证据
         ],
       ),
       body: Column(

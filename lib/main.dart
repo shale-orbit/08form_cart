@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'cart_model.dart';
 import 'cart_page.dart';
+import 'cart_lifted_page.dart';
 import 'login.dart';
 
 void main() {
@@ -26,6 +27,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/login': (context) => const LoginPage(),
         '/cart': (context) => const CartPage(),
+        '/cart-lifted': (context) => const CartLiftedPage(), // 任务二对照页
       },
     );
   }
