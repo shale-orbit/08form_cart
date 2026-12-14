@@ -70,15 +70,55 @@ class GoodsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 界面读数据：watch，模型 notifyListeners 后自动重建
-    final picked = context.watch<CartModel>().has(id);
+    final cart = context.watch<CartModel>();
+    final picked = cart.has(id);
+    final fav = cart.isFavorite(id);
 
-    return ListTile(
-      title: Text(name),
-      subtitle: Text('¥$price'),
-      trailing: TextButton(
-        // 动作回调：read，只调用一次，不订阅
-        onPressed: () => context.read<CartModel>().add(id),
-        child: Text(picked ? '已选' : '加入'),
+    return GestureDetector(
+      // 长按：从购物车删除该商品
+      onLongPress: () {
+        final messenger = ScaffoldMessenger.of(context);
+        if (!cart.has(id)) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('$name 还未加入购物车'),
+              duration: const Duration(seconds: 1),
+            ),
+          );
+          return;
+        }
+        context.read<CartModel>().remove(id); // 动作：read
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('已从购物车移除 $name'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      },
+      // 双击：收藏 / 取消收藏
+      onDoubleTap: () {
+        context.read<CartModel>().toggleFavorite(id); // 动作：read
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(fav ? '已取消收藏 $name' : '已收藏 $name'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      },
+      // 让整行（含空白区）都进入命中测试，避免"点在图标周围没反应"
+      behavior: HitTestBehavior.opaque,
+      child: ListTile(
+        leading: Icon(
+          fav ? Icons.star : Icons.star_border,
+          color: fav ? Colors.amber : Colors.grey,
+        ),
+        title: Text(name),
+        subtitle: Text('¥$price'),
+        trailing: TextButton(
+          // 动作回调：read，只调用一次，不订阅
+          onPressed: () => context.read<CartModel>().add(id),
+          child: Text(picked ? '已选' : '加入'),
+        ),
       ),
     );
   }
